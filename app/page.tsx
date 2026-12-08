@@ -1,10 +1,13 @@
 /* eslint-disable react/no-children-prop */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 import { toast } from "sonner";
+import { useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
+import { api } from "@/convex/_generated/api";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,11 +44,6 @@ import {
 import { cn } from "@/lib/utils";
 
 import { bangladeshDistrictsData } from "@/lib/district-data";
-
-interface ParkingArea {
-  id: string;
-  area_name: string;
-}
 
 const carEntrySchema = z.object({
   vehicleType: z.enum(["বাস", "মাইক্রোবাস"]),
@@ -92,31 +90,16 @@ export default function Page() {
   const [openDistrict, setOpenDistrict] = useState(false);
   const [openThana, setOpenThana] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isFormEnabled, setIsFormEnabled] = useState(true);
-  const [parkingAreas, setParkingAreas] = useState<ParkingArea[]>([]);
 
-  useEffect(() => {
-    let isMounted = true;
-    async function loadInitialData() {
-      try {
-        const res = await fetch("/api/parking-areas");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (isMounted && Array.isArray(data?.areas)) {
-          setParkingAreas(data.areas);
-        }
-        if (isMounted && typeof data?.isFormEnabled === "boolean") {
-          setIsFormEnabled(data.isFormEnabled);
-        }
-      } catch {
-        // Keep defaults if endpoint is not yet wired
-      }
-    }
-    loadInitialData();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  // Convex Queries & Mutation
+  const isFormEnabled = useQuery(api.carEntries.getFormStatus);
+  const parkingAreasData = useQuery(api.carEntries.getParkingAreas);
+  const createCarEntry = useMutation(api.carEntries.createCarEntry);
+
+  const parkingAreas = (parkingAreasData ?? []).map((item) => ({
+    id: item._id,
+    area_name: item.area_name,
+  }));
 
   const form = useForm({
     defaultValues: {
@@ -136,29 +119,25 @@ export default function Page() {
     onSubmit: async ({ value }) => {
       setIsSubmitting(true);
       try {
-        const response = await fetch("/api/car-entries", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(value),
+        await createCarEntry({
+          vehicleType: value.vehicleType,
+          vehicleNumber: value.vehicleNumber,
+          representativeName: value.representativeName,
+          representativePhone: value.representativePhone,
+          district: value.district,
+          thana: value.thana,
+          parkingLocation: value.parkingLocation,
+          driverPhone: value.driverPhone || undefined,
+          staffCount: value.staffCount,
         });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "কিছু একটা সমস্যা হয়েছে!");
-        }
-
-        if (result.data) {
-          // Convex Logic to add the data
-        }
 
         toast.success("গাড়ি এন্ট্রি সফলভাবে সংরক্ষণ করা হয়েছে!");
         form.reset();
       } catch (error: unknown) {
         const message =
-          error instanceof Error
+          error instanceof ConvexError
+            ? String(error.data)
+            : error instanceof Error
             ? error.message
             : "সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।";
         toast.error(message);
@@ -168,6 +147,19 @@ export default function Page() {
     },
   });
 
+  // 1. Convex থেকে ফর্মের স্ট্যাটাস ফেচ হওয়া পর্যন্ত লোডার দেখাবে
+  if (isFormEnabled === undefined || parkingAreasData === undefined) {
+    return (
+      <main className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
+        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+          <RiLoader4Line className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-sm">লোড হচ্ছে...</p>
+        </div>
+      </main>
+    );
+  }
+
+  // 2. এডমিন ফর্ম বন্ধ রাখলে এই ভিউ দেখাবে
   if (!isFormEnabled) {
     return (
       <main className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
@@ -184,6 +176,7 @@ export default function Page() {
     );
   }
 
+  // 3. ফর্ম অ্যাক্টিভ থাকলে মূল ফর্ম দেখাবে
   return (
     <main className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-2xl">

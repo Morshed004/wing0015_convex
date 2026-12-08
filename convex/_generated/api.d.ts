@@ -8,13 +8,17 @@
  * @module
  */
 
+import type * as carEntries from "../carEntries.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  carEntries: typeof carEntries;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
