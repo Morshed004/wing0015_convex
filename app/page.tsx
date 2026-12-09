@@ -1,4 +1,3 @@
-/* eslint-disable react/no-children-prop */
 "use client";
 
 import { useState } from "react";
@@ -147,7 +146,7 @@ export default function Page() {
     },
   });
 
-  // 1. Convex থেকে ফর্মের স্ট্যাটাস ফেচ হওয়া পর্যন্ত লোডার দেখাবে
+  // 1. Convex থেকে ফর্মের স্ট্যাটাস ফেচ হওয়া পর্যন্ত লোডার দেখাবে
   if (isFormEnabled === undefined || parkingAreasData === undefined) {
     return (
       <main className="min-h-screen w-full flex items-center justify-center p-4 bg-background">
@@ -319,73 +318,80 @@ export default function Page() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <form.Field
                   name="district"
-                  children={(field) => (
-                    <div className="space-y-1.5 flex flex-col">
-                      <Label>জেলা নির্বাচন করুন *</Label>
-                      <Popover
-                        open={openDistrict}
-                        onOpenChange={setOpenDistrict}
-                      >
-                        <PopoverTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={openDistrict}
-                            className={cn(
-                              "w-full justify-between font-normal",
-                              !field.state.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.state.value
-                              ? bangladeshDistrictsData.find(
-                                  (d) => d.name === field.state.value
-                                )?.name
-                              : "জেলা খুঁজুন..."}
-                            <RiExpandUpDownLine className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-64 p-0">
-                          <Command>
-                            <CommandInput placeholder="জেলা খুঁজুন..." />
-                            <CommandList>
-                              <CommandEmpty>
-                                কোন জেলা পাওয়া যায়নি।
-                              </CommandEmpty>
-                              <CommandGroup>
-                                {bangladeshDistrictsData.map((d) => (
-                                  <CommandItem
-                                    key={d.id}
-                                    value={d.name}
-                                    onSelect={() => {
-                                      field.handleChange(d.name);
-                                      form.setFieldValue("thana", "");
-                                      setOpenDistrict(false);
-                                    }}
-                                  >
-                                    <RiCheckLine
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        d.name === field.state.value
-                                          ? "opacity-100"
-                                          : "opacity-0"
-                                      )}
-                                    />
-                                    {d.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                      {field.state.meta.errors.length > 0 && (
-                        <p className="text-sm text-red-500">
-                          {getErrorMessage(field.state.meta.errors[0])}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                  children={(field) => {
+                    const selectedDistrict = bangladeshDistrictsData.find(
+                      (d) => d.name === field.state.value
+                    );
+
+                    return (
+                      <div className="space-y-1.5 flex flex-col">
+                        <Label>জেলা নির্বাচন করুন *</Label>
+                        <Popover
+                          open={openDistrict}
+                          onOpenChange={setOpenDistrict}
+                        >
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={openDistrict}
+                              className={cn(
+                                "w-full justify-between font-normal",
+                                !field.state.value && "text-muted-foreground"
+                              )}
+                            >
+                              {selectedDistrict
+                                ? `${selectedDistrict.name} (${selectedDistrict.nameEn})`
+                                : "জেলা খুঁজুন (বাংলা / English)..."}
+                              <RiExpandUpDownLine className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-72 p-0">
+                            <Command>
+                              <CommandInput placeholder="বাংলা বা English-এ খুঁজুন..." />
+                              <CommandList>
+                                <CommandEmpty>
+                                  কোনো জেলা পাওয়া যায়নি।
+                                </CommandEmpty>
+                                <CommandGroup>
+                                  {bangladeshDistrictsData.map((d) => (
+                                    <CommandItem
+                                      key={d.id}
+                                      value={`${d.name} ${d.nameEn}`}
+                                      onSelect={() => {
+                                        field.handleChange(d.name);
+                                        form.setFieldValue("thana", "");
+                                        setOpenDistrict(false);
+                                      }}
+                                    >
+                                      <RiCheckLine
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          d.name === field.state.value
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                      />
+                                      <span>{d.name}</span>
+                                      <span className="ml-auto text-xs text-muted-foreground">
+                                        {d.nameEn}
+                                      </span>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        {field.state.meta.errors.length > 0 && (
+                          <p className="text-sm text-red-500">
+                            {getErrorMessage(field.state.meta.errors[0])}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }}
                 />
 
                 <form.Subscribe
@@ -400,6 +406,9 @@ export default function Page() {
                         const thanaOptions = selectedDistrictObj
                           ? selectedDistrictObj.thanas
                           : [];
+                        const selectedThanaObj = thanaOptions.find(
+                          (t) => t.name === field.state.value
+                        );
 
                         return (
                           <div className="space-y-1.5 flex flex-col">
@@ -421,40 +430,43 @@ export default function Page() {
                                       "text-muted-foreground"
                                   )}
                                 >
-                                  {field.state.value
-                                    ? field.state.value
+                                  {selectedThanaObj
+                                    ? `${selectedThanaObj.name} (${selectedThanaObj.nameEn})`
                                     : selectedDistrictName
-                                    ? "থানা খুঁজুন..."
+                                    ? "থানা খুঁজুন (বাংলা / English)..."
                                     : "প্রথমে জেলা নির্বাচন করুন"}
                                   <RiExpandUpDownLine className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-64 p-0">
+                              <PopoverContent className="w-72 p-0">
                                 <Command>
-                                  <CommandInput placeholder="থানা খুঁজুন..." />
+                                  <CommandInput placeholder="বাংলা বা English-এ খুঁজুন..." />
                                   <CommandList>
                                     <CommandEmpty>
-                                      কোন থানা পাওয়া যায়নি।
+                                      কোনো থানা পাওয়া যায়নি।
                                     </CommandEmpty>
                                     <CommandGroup>
-                                      {thanaOptions.map((thanaName) => (
+                                      {thanaOptions.map((thana) => (
                                         <CommandItem
-                                          key={thanaName}
-                                          value={thanaName}
+                                          key={`${thana.name}-${thana.nameEn}`}
+                                          value={`${thana.name} ${thana.nameEn}`}
                                           onSelect={() => {
-                                            field.handleChange(thanaName);
+                                            field.handleChange(thana.name);
                                             setOpenThana(false);
                                           }}
                                         >
                                           <RiCheckLine
                                             className={cn(
                                               "mr-2 h-4 w-4",
-                                              thanaName === field.state.value
+                                              thana.name === field.state.value
                                                 ? "opacity-100"
                                                 : "opacity-0"
                                             )}
                                           />
-                                          {thanaName}
+                                          <span>{thana.name}</span>
+                                          <span className="ml-auto text-xs text-muted-foreground">
+                                            {thana.nameEn}
+                                          </span>
                                         </CommandItem>
                                       ))}
                                     </CommandGroup>

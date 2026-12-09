@@ -19,11 +19,9 @@ export default defineSchema({
 
   parkingAreas: defineTable({
     area_name: v.string(),
-    isActive: v.optional(v.boolean()),
   }),
 
   formSettings: defineTable({
-    key: v.string(), // যেমন: "car_entry_form"
     isEnabled: v.boolean(),
-  }).index("by_key", ["key"]),
+  }),
 });

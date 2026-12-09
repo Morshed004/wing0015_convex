@@ -14,16 +14,29 @@ export const createCarEntry = mutation({
     staffCount: v.string(), // ফর্ম থেকে string হিসেবে আসলে number-এ কনভার্ট হবে
   },
   handler: async (ctx, args) => {
-    // ফর্ম বন্ধ থাকলে সেভ হতে দেবে না
-    const setting = await ctx.db
-      .query("formSettings")
-      .withIndex("by_key", (q) => q.eq("key", "car_entry_form"))
-      .unique();
+    // ১. ফর্ম বন্ধ থাকলে সেভ হতে দেবে না
+    const setting = await ctx.db.query("formSettings").first();
 
     if (setting && !setting.isEnabled) {
       throw new ConvexError("এন্ট্রি ফর্মটি বর্তমানে বন্ধ রয়েছে।");
     }
 
+    // ২. একই গাড়ির নম্বর আগে থেকে এন্ট্রি করা আছে কি না চেক করা
+    const cleanVehicleNumber = args.vehicleNumber.trim();
+    const existingVehicle = await ctx.db
+      .query("carEntries")
+      .withIndex("by_vehicle_number", (q) =>
+        q.eq("vehicleNumber", cleanVehicleNumber)
+      )
+      .first();
+
+    if (existingVehicle) {
+      throw new ConvexError(
+        `এই গাড়ির নম্বরটি (${cleanVehicleNumber}) ইতিমধ্যে এন্ট্রি করা হয়েছে!`
+      );
+    }
+
+    // ৩. স্টাফ সংখ্যা ভ্যালিডেশন
     const parsedStaffCount = Number(args.staffCount);
     if (!Number.isInteger(parsedStaffCount) || parsedStaffCount < 0) {
       throw new ConvexError("সঠিক স্টাফ সংখ্যা দিন।");
@@ -31,9 +44,10 @@ export const createCarEntry = mutation({
 
     const cleanDriverPhone = args.driverPhone?.trim() || undefined;
 
+    // ৪. ডাটা সেভ করা
     const entryId = await ctx.db.insert("carEntries", {
       vehicleType: args.vehicleType,
-      vehicleNumber: args.vehicleNumber.trim(),
+      vehicleNumber: cleanVehicleNumber,
       representativeName: args.representativeName.trim(),
       representativePhone: args.representativePhone.trim(),
       district: args.district.trim(),
@@ -58,11 +72,7 @@ export const getParkingAreas = query({
 export const getFormStatus = query({
   args: {},
   handler: async (ctx) => {
-    const setting = await ctx.db
-      .query("formSettings")
-      .withIndex("by_key", (q) => q.eq("key", "car_entry_form"))
-      .unique();
-
+    const setting = await ctx.db.query("formSettings").first();
     return setting ? setting.isEnabled : true;
   },
 });
