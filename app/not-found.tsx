@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RiFileSearchLine, RiHome4Line } from "@remixicon/react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,7 @@ export default function NotFound() {
         <CardHeader className="space-y-3 pb-2">
           {/* Badge / Icon Wrapper */}
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-transform duration-200 group-hover:scale-105">
-            <i className="ri-file-search-line text-3xl leading-none text-primary" />
+            <RiFileSearchLine className="h-8 w-8 text-primary" />
           </div>
 
           <p className="text-4xl font-extrabold tracking-tight text-primary">
@@ -42,7 +43,7 @@ export default function NotFound() {
             className="w-full sm:w-1/2 gap-2 font-semibold"
           >
             <Link href="/">
-              <i className="ri-home-4-line text-base leading-none" />
+              <RiHome4Line className="h-4 w-4" />
               Return Home
             </Link>
           </Button>
